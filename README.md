@@ -8,6 +8,7 @@ PostgreSQL 15 + Adminer (web UI on port 8080).
 
 ```bash
 cp .env.sample .env
+cp .env.pgbackup.sample .env.pgbackup
 vim .env
 make up
 ```
@@ -28,15 +29,24 @@ make l          # follow logs
 
 ### PostgreSQL
 
-Requires: `apt install postgresql-client`
+All commands run inside Docker — no host dependencies required.
 
 ```
-make pg-shell                # connect to psql shell
-make pg-databases            # list databases
-make pg-dump DB=mydb         # dump to backups/mydb_YYYYMMDD_HHMMSS.sql.gz
-make pg-restore DB=mydb FILE=backups/mydb_20240101_120000.sql.gz
+make pg-shell          # connect to psql shell
+make pg-databases      # list databases
+make pg-backup         # backup (dump + sql + schema-only) to .docker_volumes/backups/
+make pg-backup-shell   # interactive shell in backup container
 ```
 
 ## Adminer
 
 Open http://localhost:8080 — web UI for database management.
+
+## Backups
+
+Backups are created via a separate Docker container (`pgbackup`) that produces 3 files:
+- `db_backup_<db>_<timestamp>.dump` — custom format (for `pg_restore`)
+- `db_backup_<db>_<timestamp>.sql` — plain SQL
+- `db_schema_only_<db>_<timestamp>.sql` — schema only
+
+Files are stored in `.docker_volumes/backups/`.

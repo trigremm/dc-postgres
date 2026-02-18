@@ -1,0 +1,81 @@
+#!/bin/bash
+# scripts/backup_db
+
+set -e
+
+echo "PostgreSQL Backup Script"
+echo "=================================="
+
+# Check required environment variables
+required_vars=(POSTGRES_HOST POSTGRES_PORT POSTGRES_USER POSTGRES_PASSWORD POSTGRES_DB)
+for var in "${required_vars[@]}"; do
+    if [[ -z "${!var}" ]]; then
+        echo "Error: Environment variable $var is not set"
+        exit 1
+    fi
+done
+
+# Display connection info (without password)
+echo "Connection Info:"
+echo "Host: ${POSTGRES_HOST}"
+echo "Port: ${POSTGRES_PORT}"
+echo "User: ${POSTGRES_USER}"
+echo "Database: ${POSTGRES_DB}"
+echo ""
+
+# Test database connection
+echo "Testing database connection..."
+PGPASSWORD=${POSTGRES_PASSWORD} psql \
+    -h ${POSTGRES_HOST} \
+    -p ${POSTGRES_PORT} \
+    -U ${POSTGRES_USER} \
+    -d ${POSTGRES_DB} \
+    -c "SELECT version();"
+
+echo "Database connection successful"
+echo ""
+
+# Create timestamp
+TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+echo "Creating backups with timestamp: ${TIMESTAMP}"
+
+# 1. Custom format dump (for pg_restore)
+echo "Creating custom format dump..."
+CUSTOM_DUMP="db_backup_${POSTGRES_DB}_${TIMESTAMP}.dump"
+PGPASSWORD=${POSTGRES_PASSWORD} pg_dump \
+    -h ${POSTGRES_HOST} \
+    -p ${POSTGRES_PORT} \
+    -U ${POSTGRES_USER} \
+    -d ${POSTGRES_DB} \
+    -Fc > "${CUSTOM_DUMP}"
+echo "Custom dump created: ${CUSTOM_DUMP}"
+
+# 2. SQL format dump (human readable)
+echo "Creating SQL dump..."
+SQL_DUMP="db_backup_${POSTGRES_DB}_${TIMESTAMP}.sql"
+PGPASSWORD=${POSTGRES_PASSWORD} pg_dump \
+    -h ${POSTGRES_HOST} \
+    -p ${POSTGRES_PORT} \
+    -U ${POSTGRES_USER} \
+    -d ${POSTGRES_DB} \
+    > "${SQL_DUMP}"
+echo "SQL dump created: ${SQL_DUMP}"
+
+# 3. Schema only dump
+echo "Creating schema-only dump..."
+SCHEMA_DUMP="db_schema_only_${POSTGRES_DB}_${TIMESTAMP}.sql"
+PGPASSWORD=${POSTGRES_PASSWORD} pg_dump \
+    -h ${POSTGRES_HOST} \
+    -p ${POSTGRES_PORT} \
+    -U ${POSTGRES_USER} \
+    -d ${POSTGRES_DB} \
+    --schema-only > "${SCHEMA_DUMP}"
+echo "Schema dump created: ${SCHEMA_DUMP}"
+
+# Show results
+echo ""
+echo "Backup files created:"
+ls -lht *.dump *.sql 2>/dev/null | head -6
+
+echo ""
+echo "Backup completed successfully!"
