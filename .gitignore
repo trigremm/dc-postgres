@@ -1,3 +1,7 @@
-.docker-storage
+.docker_volumes/
+backups/
+
 .env
-.env.postgres
+.idea/
+.vscode/
+.DS_Store
